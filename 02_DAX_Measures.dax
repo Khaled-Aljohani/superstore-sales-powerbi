@@ -1,0 +1,49 @@
+// =====================================================================
+// DAX Measures – أنشئ جدول قياسات فارغاً (Enter Data) باسم "_Measures" وضع القياسات فيه
+// علاقات النموذج:
+//   DimDate[Date] 1──* FactSales[Order Date]        (Single, Active)
+//   DimCustomer[Customer ID] 1──* FactSales[Customer ID]
+//   DimProduct[ProductKey]   1──* FactSales[ProductKey]
+//   DimGeography[GeoKey]     1──* FactSales[GeoKey]
+// =====================================================================
+
+// ---------- Core ----------
+Total Sales = SUM ( FactSales[Sales] )
+
+Order Count = DISTINCTCOUNT ( FactSales[Order ID] )
+
+Customer Count = DISTINCTCOUNT ( FactSales[Customer ID] )
+
+Line Items = COUNTROWS ( FactSales )
+
+Avg Order Value = DIVIDE ( [Total Sales], [Order Count] )
+
+Orders per Customer = DIVIDE ( [Order Count], [Customer Count] )
+
+Avg Sales per Customer = DIVIDE ( [Total Sales], [Customer Count] )
+
+// ---------- Delivery ----------
+Avg Days to Ship = AVERAGE ( FactSales[Days to Ship] )
+
+Express Orders % =
+DIVIDE (
+    CALCULATE ( [Order Count], FactSales[Ship Mode] IN { "Same Day", "First Class" } ),
+    [Order Count]
+)
+
+// ---------- Time Intelligence (يتطلب Mark as Date Table) ----------
+Sales PY = CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+Sales YoY % = DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] )
+
+Sales YTD = TOTALYTD ( [Total Sales], DimDate[Date] )
+
+Sales PM = CALCULATE ( [Total Sales], DATEADD ( DimDate[Date], -1, MONTH ) )
+
+Sales MoM % = DIVIDE ( [Total Sales] - [Sales PM], [Sales PM] )
+
+// ---------- Share / Ranking ----------
+Sales % of Total = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALLSELECTED () ) )
+
+Customer Sales Rank =
+RANKX ( ALLSELECTED ( DimCustomer[Customer Name] ), [Total Sales], , DESC, DENSE )
